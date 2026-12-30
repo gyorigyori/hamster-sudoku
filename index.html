@@ -54,7 +54,8 @@ svg{display:block}
 .cell svg{position:relative;width:86%;height:86%;pointer-events:none}
 .cell .x{width:46%;height:46%;stroke:var(--ink);stroke-width:5;stroke-linecap:round;fill:none;opacity:.72}
 .cell.focus::before{background:#fffd}
-.cell.act::before{background:#fff;box-shadow:0 0 0 3px var(--coral);animation:blink 1s infinite alternate}
+.cell.no::before{border:3px dashed #a8301f}
+.cell.act::before{background:#fffb;box-shadow:0 0 0 3px var(--coral);animation:blink 1s infinite alternate}
 .cell.pop svg{animation:pop .45s}
 .cell.bad{--c:#ff8d7d!important}
 @keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.25)}}
@@ -257,7 +258,7 @@ function draw() {
   cells.forEach((el, i) => {
     const st = G.found.includes(i) ? 'h' : G.marks.has(i) ? 'x' : '';
     if (el.dataset.s !== st) { el.dataset.s = st; el.innerHTML = st === 'h' ? ham('joy') : st ? X : ''; }
-    el.classList.toggle('focus', !!G.tip?.focus.includes(i)); el.classList.toggle('act', !!G.tip?.act.includes(i));
+    el.classList.toggle('focus', !!G.tip?.focus.includes(i)); el.classList.toggle('act', !!G.tip?.act.includes(i)); el.classList.toggle('no', !!G.tip?.no?.includes(i));
     el.setAttribute('aria-label', `${(i / n | 0) + 1}행 ${i % n + 1}열 ${G.color[i][0]}${st === 'h' ? ' 햄스터' : st ? ' X' : ''}`);
   });
   $('count').innerHTML = `<span>찾은 햄스터 ${G.found.length}/${n}</span>` + Array.from({ length: n }, (_, i) => i < G.found.length ? ham('joy') : ham().replace('<svg', '<svg class="no"')).join('');
@@ -281,10 +282,15 @@ function findTip() {
   if (!s) return { act: [], focus: [], text: '찾은 햄스터의 줄과 색, 둘레를 다시 살펴봐!' };
   const nameOf = (t, i) => t === 'reg' ? `${color[reg.indexOf(i)][0]} 구역` : t === 'row' ? `위에서 ${i + 1}번째 가로줄` : `왼쪽에서 ${i + 1}번째 세로줄`;
   const names = (t, ids) => ids.map(i => nameOf(t, i)).join(', ');
-  if (s.tech === 1) return { act: [s.place], focus: [], text: `${nameOf(s.unit.type, s.unit.i)}에 남은 칸이 하나뿐이야. 여기에 햄스터가 있어! 깜빡이는 칸을 더블 클릭!` };
-  if (s.tech === 3) return { act: s.elim, focus: s.focus, text: `깜빡이는 칸에 햄스터를 놓으면 ${nameOf(s.unit.type, s.unit.i)}에 들어갈 자리가 없어져. 그러니까 X!` };
+  // 아직 X를 안 했지만 찾은 햄스터 때문에 안 되는 칸: 계산에서 뺐다면 반드시 보여 주고 이유를 말한다
+  const key = { reg: c => reg[c], row: c => c / n | 0, col: c => c % n }, [ut, us] = s.unit ? [s.unit.type, [s.unit.i]] : [s.from, s.ids];
+  const no = near.filter(c => us.includes(key[ut](c)));
+  const touch = no.every(c => found.some(h => Logic.adj(n, c, h)));
+  const pre = no.length ? `점선 칸은 찾은 햄스터와 ${touch ? '닿아서' : '줄이나 색이 겹치거나 닿아서'} 안 돼. 그러면 ` : '';
+  if (s.tech === 1) return { act: [s.place], focus: [], no, text: `${pre}${nameOf(s.unit.type, s.unit.i)}에 남은 칸이 하나뿐이야. 여기에 햄스터가 있어! 깜빡이는 칸을 더블 클릭!` };
+  if (s.tech === 3) return { act: s.elim, focus: s.focus, no, text: `${pre}깜빡이는 칸에 햄스터를 놓으면 ${nameOf(s.unit.type, s.unit.i)}에 들어갈 자리가 없어져. 그러니까 X!` };
   const k = s.ids.length > 1;
-  return { act: s.elim, focus: s.focus, text: `${names(s.from, s.ids)}의 남은 칸은 ${k ? '모두 합쳐도 ' : '모두 '}${names(s.to, s.into)} 안에 있어. 그러니까 깜빡이는 칸은 X!` };
+  return { act: s.elim, focus: s.focus, no, text: `${pre}${names(s.from, s.ids)}의 남은 칸은 ${k ? '모두 합쳐도 ' : '모두 '}${names(s.to, s.into)} 안에 있어. 그러니까 깜빡이는 칸은 X!` };
 }
 function auto(first) { // 1~3레벨은 매 순간 다음 할 일을 알려 준다
   if (G.lv > 3 || G.over) return;
