@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>햄스터 스도쿠</title>
+<meta name="claude:search" content="색 구역마다 숨은 햄스터를 찾는 한국어 논리 퍼즐 게임. 스타 배틀, 퀸즈 방식의 퍼즐 100레벨과 말풍선 튜토리얼이 있다. 한 번 클릭해 X를 표시하고 더블 클릭해 햄스터를 찾으며, 한 번 틀리면 게임 오버. 크림색과 파스텔 색의 귀여운 햄스터 그림. 진행상황은 브라우저와 이어하기 코드로 저장한다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+:root{color-scheme:light;--cream:#fff3d6;--honey:#f9bd57;--deep:#e79a34;--ink:#55331d;--soft:#87644a;--coral:#e8503f;--white:#fffdf7}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.5 Jua,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow-x:clip;word-break:keep-all}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;border-radius:16px;padding:8px 18px;background:var(--white);box-shadow:0 4px 0 #e6cfa0;transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #e6cfa0}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--coral);color:#fff;box-shadow:0 5px 0 #b53427}
+button.main:active{box-shadow:0 1px 0 #b53427}
+:focus-visible{outline:4px solid #2f7fc0;outline-offset:2px}
+h1,h2,p{margin:0;font-weight:400}
+h2{font-size:28px;line-height:1.15}
+[hidden]{display:none!important}
+svg{display:block}
+
+#home{min-height:100%;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(16px,5vh,56px) 16px 0;background:linear-gradient(#bfe8f5,#fff3d6 62%)}
+#home h1{font-size:clamp(40px,8vw,68px);line-height:1.05}
+#home>p{margin:8px 0 16px;font-size:19px}
+#home .go{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;position:relative;z-index:2}
+#home .go .main{font-size:22px;padding:12px 32px}
+#scene{flex:1;width:calc(100% + 32px);min-height:300px;position:relative;margin-top:12px}
+#scene svg{position:absolute;inset:0;width:100%;height:100%}
+
+.top{display:flex;align-items:center;gap:10px}
+.top h2{flex:1}
+#map{max-width:1000px;margin:auto;padding:20px 16px 48px}
+#map section{margin-top:24px;padding:16px;border-radius:24px}
+#map section h3{margin:0 0 12px;font-size:20px;font-weight:400;display:flex;justify-content:space-between;gap:8px}
+#map .lv{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:12px}
+#map .lv button{height:60px;padding:0;font-size:20px;position:relative;box-shadow:0 4px 0 #0002}
+#map .lv button.done svg{width:32px;margin:0 auto}
+#map .lv button.done{font-size:14px;line-height:1.1}
+#map .lv button.now{background:var(--coral);color:#fff;box-shadow:0 4px 0 #b53427}
+#map .lv button:disabled{background:#fff8;opacity:1;color:#76583f;box-shadow:none}
+
+#game{height:100%;min-height:440px;max-width:1120px;margin:auto;padding:12px 16px;display:grid;gap:10px 28px;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 340px;grid-template-areas:"top top" "board say" "board tools"}
+#game .top{grid-area:top}
+#size{color:var(--soft)}
+#hold{grid-area:board;container-type:size;display:grid;place-items:center}
+#board{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:grid;border:4px solid var(--ink);border-radius:18px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--ink);cursor:pointer;box-shadow:0 7px 0 #e3c68c}
+.cell{position:relative;display:grid;place-items:center;border:0 solid var(--ink);background:var(--c);outline-offset:-5px}
+.cell::before{content:"";position:absolute;inset:6%;border-radius:24%;background:#fff5}
+.cell:hover::before{background:#fff9}
+.cell svg{position:relative;width:86%;height:86%;pointer-events:none}
+.cell .x{width:46%;height:46%;stroke:var(--ink);stroke-width:5;stroke-linecap:round;fill:none;opacity:.72}
+.cell.focus::before{background:#fffd}
+.cell.act::before{background:#fff;box-shadow:0 0 0 3px var(--coral);animation:blink 1s infinite alternate}
+.cell.pop svg{animation:pop .45s}
+.cell.bad{--c:#ff8d7d!important}
+@keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.25)}}
+@keyframes blink{to{box-shadow:0 0 0 1px var(--coral)}}
+#say{grid-area:say;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden auto}
+#bubble{background:var(--white);border-radius:22px;padding:14px 18px;position:relative;font-size:18px;white-space:pre-line;overflow:auto;flex-shrink:1}
+#guide{width:min(150px,22vh);flex:none;margin:6px 0 0 16px}
+#tools{grid-area:tools;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:6px}
+#count{grid-column:1/-1;display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+#count svg{width:28px}#count svg.no{opacity:.25;filter:grayscale(1)}
+#count span{margin-right:8px}
+#tools p{grid-column:1/-1;color:var(--soft);font-size:15px}
+@media(max-width:760px){
+ #game{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"top" "say" "board" "tools";min-height:600px}
+ #say{flex-direction:row-reverse;justify-content:flex-end;align-items:center;height:118px}
+ #bubble{font-size:15px;line-height:1.4;padding:9px 13px;flex:1;max-height:118px}
+ #guide{width:64px;margin:0 6px 0 0}
+ #tools{grid-template-columns:repeat(4,1fr);gap:8px}#tools button{padding:4px;font-size:15px;line-height:1.15}#tools p{display:none}
+ .top h2{font-size:22px}
+}
+
+dialog{border:0;border-radius:28px;background:var(--white);color:var(--ink);padding:26px 24px;width:min(420px,calc(100vw - 32px));text-align:center;box-shadow:0 10px 0 #0003}
+dialog::backdrop{background:#55331d99}
+dialog>svg{width:150px;margin:0 auto 6px}
+dialog p{margin:8px 0 14px;white-space:pre-line}
+dialog .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#set{text-align:left}
+#set h3{font-weight:400;font-size:19px;margin:18px 0 4px}
+#set p{margin:0 0 8px;font-size:15px;color:var(--soft)}
+#set .row{justify-content:flex-start;align-items:center}
+#set output{font-size:26px;background:var(--cream);border-radius:14px;padding:4px 16px;user-select:all}
+#set input{width:150px;min-height:44px;border:3px solid var(--honey);border-radius:14px;padding:6px 12px;background:#fff;text-transform:uppercase}
+#set #msg{color:#b2301f;min-height:22px;margin:6px 0 0}
+.seed{position:fixed;top:-40px;width:18px;z-index:99;pointer-events:none;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.seed{display:none}}
+</style>
+</head>
+<body>
+<main id="home">
+  <h1>햄스터 스도쿠</h1>
+  <p id="hello">색깔 톱밥 속에 숨은 햄스터를 찾아요!</p>
+  <div class="go"><button class="main" id="play">시작하기</button><button id="toMap">레벨 지도</button><button id="toSet">저장·설정</button></div>
+  <div id="scene" aria-hidden="true"></div>
+</main>
+
+<main id="map" hidden>
+  <div class="top"><button id="mapHome">처음으로</button><h2>레벨 지도</h2><button id="mapSet">저장·설정</button></div>
+  <div id="groups"></div>
+</main>
+
+<main id="game" hidden>
+  <div class="top"><button id="back">지도</button><h2 id="title"></h2><span id="size"></span></div>
+  <div id="hold"><div id="board" role="grid" aria-label="퍼즐판"></div></div>
+  <div id="say"><div id="bubble" aria-live="polite"></div><div id="guide"></div></div>
+  <div id="tools">
+    <div id="count"></div>
+    <button id="hint">힌트</button><button id="undo">되돌리기</button><button id="clear">X 모두 지우기</button><button id="rules">규칙 보기</button>
+    <p>한 번 클릭: X 표시·지우기 (끌면 여러 칸)<br>더블 클릭: 햄스터 찾기</p>
+  </div>
+</main>
+
+<dialog id="dlg"><div id="face"></div><h2 id="dT"></h2><p id="dP"></p><div class="row"><button class="main" id="dA"></button><button id="dB"></button></div></dialog>
+
+<dialog id="set">
+  <h2>저장·설정</h2>
+  <h3>이어하기 코드</h3>
+  <p>진행상황은 이 크롬북에 자동으로 저장돼요. 다른 기기에서 하려면 이 코드를 적어 두세요. 깬 레벨까지 이어져요.</p>
+  <div class="row"><output id="code"></output><button id="copy">복사</button></div>
+  <h3>코드로 이어하기</h3>
+  <div class="row"><input id="codeIn" maxlength="8" placeholder="코드 입력" aria-label="이어하기 코드" autocomplete="off"><button id="load">불러오기</button></div>
+  <p id="msg" role="status"></p>
+  <h3>소리와 기록</h3>
+  <div class="row"><button id="sound"></button><button id="reset">기록 지우기</button><button class="main" id="setX">닫기</button></div>
+</dialog>
+
+<script src="logic.js"></script>
+<script src="levels.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ---------- 그림 ---------- */
+const ham = (mood = 'happy') => {
+  const eye = { happy: '<circle cx="36" cy="49" r="5.5"/><circle cx="64" cy="49" r="5.5"/><g fill="#fff"><circle cx="38" cy="47" r="2"/><circle cx="66" cy="47" r="2"/></g>',
+    joy: '<path d="M30 50q6-9 12 0M58 50q6-9 12 0" fill="none" stroke="#3d2314" stroke-width="4" stroke-linecap="round"/>',
+    shock: '<g fill="#fff" stroke="#3d2314" stroke-width="3"><circle cx="35" cy="48" r="8"/><circle cx="65" cy="48" r="8"/></g><circle cx="35" cy="48" r="2.5"/><circle cx="65" cy="48" r="2.5"/>' }[mood];
+  const mouth = mood === 'shock' ? '<ellipse cx="50" cy="69" rx="5" ry="7" fill="#8e3b2f"/>'
+    : '<path d="M42 62q4 5 8 0q4 5 8 0" fill="none" stroke="#3d2314" stroke-width="2.6" stroke-linecap="round"/><path d="M47.500 65h5v5h-5z" fill="#fff" stroke="#3d2314" stroke-width="1"/>';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="#d98a35"><circle cx="22" cy="24" r="13"/><circle cx="78" cy="24" r="13"/></g><g fill="#ffb9b0"><circle cx="22" cy="25" r="7"/><circle cx="78" cy="25" r="7"/></g>
+  <path d="M50 12C78 12 94 36 94 60C94 84 74 95 50 95S6 84 6 60C6 36 22 12 50 12z" fill="#f3ad50"/><path d="M50 95C74 95 94 84 94 60Q93 48 88 37Q88 80 30 92Q39 95 50 95z" fill="#df9138" opacity=".55"/>
+  <path d="M50 30C56 44 86 44 84 66C82 84 68 90 50 90S18 84 16 66C14 44 44 44 50 30z" fill="#fff8ea"/><path d="M50 13l-5 15h10z" fill="#c97b2b"/>
+  <g fill="#ff9c93" opacity=".8"><ellipse cx="23" cy="64" rx="8" ry="6"/><ellipse cx="77" cy="64" rx="8" ry="6"/></g><g fill="#3d2314">${eye}</g>
+  <ellipse cx="50" cy="58" rx="4.500" ry="3.200" fill="#e8705f"/>${mouth}<g fill="#ffc9b8" stroke="#d98a35" stroke-width="1.500"><ellipse cx="38" cy="84" rx="7" ry="5"/><ellipse cx="62" cy="84" rx="7" ry="5"/></g></svg>`;
+};
+const inner = m => ham(m).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+const SEED = '<svg viewBox="0 0 20 30"><path d="M10 0Q22 18 10 30Q-2 18 10 0z" fill="#4b3a33"/><path d="M10 3v24M6 9q-2 9 1 15M14 9q2 9-1 15" stroke="#f7ead2" stroke-width="1.500" fill="none"/></svg>';
+const X = '<svg class="x" viewBox="0 0 30 30"><path d="M5 5L25 25M25 5L5 25"/></svg>';
+const flower = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0Q8 90 0 220" stroke="#5f9a3f" stroke-width="10" fill="none"/><path d="M2 120q50-40 70-5q-35 30-70 5zM2 160q-50-40-70-5q35 30 70 5z" fill="#76b34d"/>${Array.from({ length: 14 }, (_, i) => `<ellipse cy="-46" rx="13" ry="30" fill="${i % 2 ? '#ffc62e' : '#ffd75c'}" transform="rotate(${i * 360 / 14})"/>`).join('')}<circle r="31" fill="#7a4a26"/><circle r="22" fill="#5f3719"/></g>`;
+$('scene').innerHTML = `<svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice">
+  <ellipse cx="230" cy="420" rx="620" ry="200" fill="#ffe2a0"/><ellipse cx="1010" cy="430" rx="560" ry="220" fill="#ffd685"/>
+  ${flower(270, 190, 1)}${flower(935, 170, 1.1)}${flower(140, 250, .75)}${flower(1070, 240, .8)}
+  <g transform="translate(455 60) scale(2.900)">${inner('joy')}</g>
+  <g transform="translate(350 215) scale(1.350)">${inner('happy')}</g><g transform="translate(715 205) scale(1.450)">${inner('happy')}</g>
+  <path d="M0 350Q150 300 320 330T640 325T940 325T1200 340V420H0z" fill="#f9bd57"/><path d="M0 385Q260 345 560 378T1200 372V420H0z" fill="#e79a34"/>
+  <g transform="translate(565 285) rotate(18) scale(2.200)">${SEED.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></svg>`;
+$('guide').innerHTML = ham();
+
+/* ---------- 레벨 안내 ---------- */
+const COL = [['분홍', '#ffb0c0'], ['노랑', '#ffe06f'], ['하늘', '#9ed8f7'], ['연두', '#bfe28e'], ['보라', '#cbb3f5'], ['주황', '#ffb877'], ['민트', '#8fe3cb'], ['파랑', '#8aa4f2'], ['갈색', '#cfa27d'], ['회색', '#b9bdcc']];
+const GROUPS = [['햄스터 학교', 1, 10, '#ffd7dd', '규칙과 요령 배우기'], ['해바라기 밭', 11, 30, '#ffe58f', '쉬움'], ['쳇바퀴 공원', 31, 60, '#c9e8a2', '보통'], ['구름 언덕', 61, 85, '#bfe4f7', '어려움'], ['별빛 굴', 86, 100, '#d8c8f7', '도전']];
+const RULE = '① 가로줄마다 햄스터 1마리\n② 세로줄마다 햄스터 1마리\n③ 색 구역마다 햄스터 1마리\n④ 햄스터끼리는 대각선으로도 닿지 않아요';
+const TIP = {
+  1: '안녕! 나는 햄스터 선생님이야. 깜빡이는 칸을 따라 해 봐!',
+  2: '규칙: 가로줄과 세로줄마다 햄스터는 딱 1마리! 찾은 햄스터의 줄은 X로 지우자.',
+  3: '규칙: 색 구역마다 햄스터는 딱 1마리! 한 칸뿐인 구역부터 찾아봐.',
+  4: '규칙: 햄스터끼리는 닿으면 안 돼! 대각선도 안 돼. 찾은 햄스터 둘레 8칸에 X를 하자.\n이제 혼자 해 볼까? 막히면 힌트를 눌러.',
+  5: '이제 네 규칙을 다 배웠어! X로 지우다가 줄이나 구역에 한 칸만 남으면, 거기가 햄스터야.',
+  6: '새 요령: 한 줄에 갇힌 구역!\n어떤 색의 남은 칸이 모두 한 줄에 있으면, 그 줄의 다른 색 칸은 모두 X야.',
+  7: '거꾸로도 돼! 한 줄의 남은 칸이 모두 같은 색이면, 그 색의 다른 줄 칸은 모두 X야.',
+  8: '새 요령: 놓아 보면 막히는 칸!\n여기에 햄스터를 놓으면 어떤 구역이 꽉 막혀 버린다? 그럼 그 칸은 X야.',
+  9: '작은 구역을 먼저 봐. 그 구역의 모든 칸과 닿거나 줄이 겹치는 칸은 X야.',
+  10: '졸업 시험! 배운 요령을 모두 써 보자. 확실할 때만 더블 클릭!',
+  11: '학교 졸업 축하해! 지금부터 힌트는 한 판에 3번이야.',
+  15: '판이 6×6으로 커졌어. 한 줄에 갇힌 구역부터 찾아봐.',
+  23: '조금 어려워져. 작은 구역을 막아 버리는 칸을 찾아봐.',
+  31: '7×7이야! 칸이 많을 땐 끌어서 X를 한 번에 표시해 봐.',
+  46: '새 요령: 두 구역, 두 줄!\n두 색의 남은 칸이 똑같은 두 줄 안에만 있으면, 그 두 줄의 다른 색 칸은 모두 X야.',
+  53: '8×8이야! 서두르지 말고 작은 구역부터.',
+  73: '9×9 등장! 두 구역이 두 줄을 차지하는 곳을 잘 찾아봐.',
+  86: '마지막 요령: 세 구역, 세 줄!\n세 색의 남은 칸이 똑같은 세 줄 안에만 있으면, 그 세 줄의 다른 색 칸은 모두 X야.',
+  93: '10×10, 최고 난이도야. 여기까지 온 너는 진짜 햄스터 박사!'
+};
+
+/* ---------- 저장 ---------- */
+const KEY = 'hamster-sudoku-v1', last = LEVELS.length;
+let S = { done: 0, cur: null, sound: false };
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) S = { ...S, ...v }; } catch { }
+if (!(Number.isInteger(S.done) && S.done >= 0 && S.done <= last)) S.done = 0;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } };
+const AB = 'ACDEFGHJKLMNPQRTUVWXY34679BSZ258'.slice(0, 27); // 헷갈리는 글자를 뺀 27자
+const codeOf = n => { let v = (n * 7919 + 40503) % 531441, s = ''; for (let i = 0; i < 4; i++) { s = AB[v % 27] + s; v = v / 27 | 0; } return 'HAM' + s; };
+const fromCode = t => { t = t.toUpperCase().replace(/[^A-Z0-9]/g, ''); for (let n = 0; n <= last; n++) if (codeOf(n) === t) return n; return -1; };
+
+/* ---------- 소리 ---------- */
+let ac;
+const beep = (...notes) => {
+  if (!S.sound) return;
+  try {
+    ac ??= new AudioContext(); ac.resume();
+    notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .1;
+      o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + .16);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .17); });
+  } catch { }
+};
+
+/* ---------- 화면 ---------- */
+const show = id => { for (const v of ['home', 'map', 'game']) $(v).hidden = v !== id; scrollTo(0, 0); };
+const nextLv = () => Math.min(S.done + 1, last);
+function home() {
+  const lv = S.cur?.lv ?? nextLv();
+  $('play').textContent = !S.done && !S.cur ? '시작하기' : `이어하기 · 레벨 ${lv}`;
+  $('hello').textContent = S.done === last ? '100레벨을 모두 깼어요. 햄스터 박사님!' : S.done ? `지금까지 ${S.done}레벨을 깼어요!` : '색깔 톱밥 속에 숨은 햄스터를 찾아요!';
+  $('play').onclick = () => start(lv);
+  show('home');
+}
+function map() {
+  $('groups').innerHTML = GROUPS.map(([name, a, b, bg, sub]) => `<section style="background:${bg}"><h3><span>${name}</span><span>${sub}</span></h3><div class="lv">${
+    Array.from({ length: b - a + 1 }, (_, i) => { const n = a + i, d = n <= S.done, now = n === S.done + 1;
+      return `<button data-lv="${n}" class="${d ? 'done' : now ? 'now' : ''}" ${d || now ? '' : 'disabled'} aria-label="레벨 ${n}${d ? ' 완료' : now ? ' 도전' : ' 잠김'}">${d ? ham('joy') : ''}${n}</button>`; }).join('')}</div></section>`).join('');
+  show('map');
+  $('groups').querySelector('.now')?.scrollIntoView({ block: 'center' });
+}
+$('groups').onclick = e => { const b = e.target.closest('[data-lv]'); if (b && !b.disabled) start(+b.dataset.lv); };
+
+/* ---------- 게임 ---------- */
+let G, cells = [], foc = 0;
+function start(lv, fresh) {
+  const L = LEVELS[lv - 1], n = L.n, reg = [...L.r].map(Number);
+  // 색은 레벨마다 섞는다 (크기가 작아도 늘 같은 색이 나오지 않게)
+  const shift = lv * 3 % 10, color = reg.map(g => COL[(g + shift) % 10]);
+  const c = !fresh && S.cur?.lv === lv && Array.isArray(S.cur.marks) ? S.cur : { lv, marks: [], found: [], hints: 3 };
+  S.cur = c;
+  G = { lv, n, reg, color, sol: new Set(Logic.solutions(n, reg, 1)[0].map((x, r) => r * n + x)), marks: new Set(c.marks), found: [...c.found], hints: c.hints, undo: [], over: false, tip: null };
+  $('title').textContent = '레벨 ' + lv; $('size').textContent = `${n}×${n}`;
+  const B = $('board');
+  B.style.gridTemplate = `repeat(${n},minmax(0,1fr))/repeat(${n},minmax(0,1fr))`;
+  B.innerHTML = reg.map((g, i) => {
+    const r = i / n | 0, k = i % n, w = (edge, j) => edge ? 0 : reg[j] !== g ? 2 : .5;
+    return `<div class="cell" role="gridcell" data-i="${i}" tabindex="${i ? -1 : 0}" style="--c:${color[i][1]};border-width:${w(!r, i - n)}px ${w(k === n - 1, i + 1)}px ${w(r === n - 1, i + n)}px ${w(!k, i - 1)}px"></div>`;
+  }).join('');
+  cells = [...B.children]; foc = 0;
+  show('game'); say(TIP[lv] ?? '찾은 햄스터의 줄, 색 구역, 둘레를 X로 지우며 좁혀 가자!');
+  keep(); draw(); auto(true);
+}
+const keep = () => { S.cur = { lv: G.lv, marks: [...G.marks], found: G.found, hints: G.hints }; save(); };
+const say = t => { $('bubble').textContent = t; $('bubble').scrollTop = 0; };
+function draw() {
+  const { n } = G;
+  cells.forEach((el, i) => {
+    const st = G.found.includes(i) ? 'h' : G.marks.has(i) ? 'x' : '';
+    if (el.dataset.s !== st) { el.dataset.s = st; el.innerHTML = st === 'h' ? ham('joy') : st ? X : ''; }
+    el.classList.toggle('focus', !!G.tip?.focus.includes(i)); el.classList.toggle('act', !!G.tip?.act.includes(i));
+    el.setAttribute('aria-label', `${(i / n | 0) + 1}행 ${i % n + 1}열 ${G.color[i][0]}${st === 'h' ? ' 햄스터' : st ? ' X' : ''}`);
+  });
+  $('count').innerHTML = `<span>찾은 햄스터 ${G.found.length}/${n}</span>` + Array.from({ length: n }, (_, i) => i < G.found.length ? ham('joy') : ham().replace('<svg', '<svg class="no"')).join('');
+  $('hint').textContent = G.lv <= 10 ? '힌트' : `힌트 ${G.hints}번`; $('hint').disabled = G.lv > 10 && !G.hints;
+  $('undo').disabled = !G.undo.length; $('clear').disabled = !G.marks.size;
+}
+
+/* 힌트: 지금 판에서 다음에 할 수 있는 한 수를 찾아 설명한다 */
+function findTip() {
+  const { n, reg, found, marks, color } = G;
+  const wrong = [...marks].filter(c => G.sol.has(c) && !found.includes(c));
+  if (wrong.length) return { act: [wrong[0]], focus: [], text: '이 X는 다시 생각해 봐! 한 번 클릭해서 지우자.' };
+  const free = reg.map((_, c) => !marks.has(c) && !found.includes(c));
+  const near = free.flatMap((f, c) => f && found.some(h => Logic.sees(n, reg, c, h)) ? [c] : []);
+  if (G.lv <= 10 && near.length && found.length < n - 1) {
+    const h = found.findLast(h => near.some(c => Logic.sees(n, reg, c, h)));
+    return { act: near.filter(c => Logic.sees(n, reg, c, h)), focus: [h], text: '햄스터를 찾았으니 같은 가로줄, 세로줄, 같은 색, 그리고 둘레 칸에는 다른 햄스터가 없어. 깜빡이는 칸을 한 번씩 클릭해서 X!' };
+  }
+  near.forEach(c => free[c] = false);
+  const s = Logic.nextStep(n, reg, free, found);
+  if (!s) return { act: [], focus: [], text: '찾은 햄스터의 줄과 색, 둘레를 다시 살펴봐!' };
+  const nameOf = (t, i) => t === 'reg' ? `${color[reg.indexOf(i)][0]} 구역` : t === 'row' ? `위에서 ${i + 1}번째 가로줄` : `왼쪽에서 ${i + 1}번째 세로줄`;
+  const names = (t, ids) => ids.map(i => nameOf(t, i)).join(', ');
+  if (s.tech === 1) return { act: [s.place], focus: [], text: `${nameOf(s.unit.type, s.unit.i)}에 남은 칸이 하나뿐이야. 여기에 햄스터가 있어! 깜빡이는 칸을 더블 클릭!` };
+  if (s.tech === 3) return { act: s.elim, focus: s.focus, text: `깜빡이는 칸에 햄스터를 놓으면 ${nameOf(s.unit.type, s.unit.i)}에 들어갈 자리가 없어져. 그러니까 X!` };
+  const k = s.ids.length > 1;
+  return { act: s.elim, focus: s.focus, text: `${names(s.from, s.ids)}의 남은 칸은 ${k ? '모두 합쳐도 ' : '모두 '}${names(s.to, s.into)} 안에 있어. 그러니까 깜빡이는 칸은 X!` };
+}
+function auto(first) { // 1~3레벨은 매 순간 다음 할 일을 알려 준다
+  if (G.lv > 3 || G.over) return;
+  G.tip = findTip(); say((first && TIP[G.lv] ? TIP[G.lv] + '\n\n' : '') + G.tip.text); draw();
+}
+const after = () => { G.tip = null; keep(); draw(); auto(); };
+
+$('hint').onclick = () => {
+  if (G.over || G.tip) return;
+  if (G.lv > 10) { if (!G.hints) return; G.hints--; }
+  G.tip = findTip(); say(G.tip.text); keep(); draw();
+};
+$('undo').onclick = () => { if (G.undo.length && !G.over) { G.marks = G.undo.pop(); after(); } };
+$('clear').onclick = () => { if (G.over) return; G.undo.push(new Set(G.marks)); G.marks = new Set(); after(); };
+$('rules').onclick = () => say(RULE);
+
+function guess(i) {
+  if (G.over || G.found.includes(i)) return;
+  if (G.sol.has(i)) {
+    G.marks.delete(i); G.found.push(i); after();
+    cells[i].classList.add('pop'); beep(660, 880);
+    if (G.found.length === G.n) win();
+    return;
+  }
+  G.over = true; G.tip = null; S.cur = null; save(); G.marks.delete(i); draw();
+  cells[i].innerHTML = ham('shock'); cells[i].classList.add('bad', 'pop'); beep(300, 220, 160);
+  const { n, reg } = G, h = G.found.find(h => Logic.sees(n, reg, i, h));
+  const why = h === undefined ? '여기에는 햄스터가 없었어요. 확실할 때까지 X로 좁혀 보세요.'
+    : (h / n | 0) === (i / n | 0) ? '같은 가로줄에 이미 햄스터가 있어요.' : h % n === i % n ? '같은 세로줄에 이미 햄스터가 있어요.'
+    : reg[h] === reg[i] ? '같은 색 구역에 이미 햄스터가 있어요.' : '찾은 햄스터와 닿는 칸이에요.';
+  const lv = G.lv;
+  setTimeout(() => ask('shock', '게임 오버!', why, '다시 도전', () => start(lv, true), '레벨 지도', map), 900);
+}
+function win() {
+  const lv = G.lv; G.over = true; S.done = Math.max(S.done, lv); S.cur = null;
+  const ok = save();
+  beep(523, 659, 784, 1047);
+  for (let i = 0; i < 26; i++) { const d = document.createElement('div'); d.className = 'seed'; d.innerHTML = SEED; d.style.left = Math.random() * 100 + 'vw'; d.style.animationDelay = Math.random() + 's'; document.body.append(d); setTimeout(() => d.remove(), 3600); }
+  say('모두 찾았다! 정말 잘했어!');
+  const g = GROUPS.find(g => g[2] === lv);
+  const msg = (lv === last ? '100레벨을 모두 깼어요. 당신은 햄스터 박사!' : g ? `‘${g[0]}’ 완료! 새로운 곳이 열렸어요.` : `햄스터 ${G.n}마리를 모두 찾았어요.`) + (ok ? '' : `\n자동 저장이 안 되는 브라우저예요. 코드를 적어 두세요: ${codeOf(S.done)}`);
+  setTimeout(() => ask('joy', `레벨 ${lv} 성공!`, msg, lv === last ? '처음 화면' : '다음 레벨', () => lv === last ? home() : start(lv + 1), '레벨 지도', map), 1000);
+}
+function ask(mood, t, p, a, fa, b, fb) {
+  if ($('game').hidden) return; // 그사이 다른 화면으로 나갔으면 띄우지 않는다
+  $('face').innerHTML = ''; $('dlg').querySelector(':scope>svg')?.remove(); $('dlg').insertAdjacentHTML('afterbegin', ham(mood));
+  $('dT').textContent = t; $('dP').textContent = p; $('dA').textContent = a; $('dB').textContent = b;
+  $('dA').onclick = () => { $('dlg').close(); fa(); }; $('dB').onclick = () => { $('dlg').close(); fb(); };
+  $('dlg').showModal();
+}
+$('dlg').oncancel = e => e.preventDefault();
+
+/* 입력: 누르는 즉시 X, 같은 칸을 0.35초 안에 다시 누르면 햄스터 찾기, 끌면 여러 칸 X */
+const DOUBLE = 350;
+let stroke = null, prev = { i: -1, t: 0 };
+const at = e => { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.cell'); return el ? +el.dataset.i : -1; };
+function paint(i, on) {
+  if (G.found.includes(i) || G.marks.has(i) === on) return;
+  on ? G.marks.add(i) : G.marks.delete(i); beep(on ? 440 : 330); draw();
+}
+$('board').onpointerdown = e => {
+  if (G.over || stroke || e.button) return;
+  const i = at(e); if (i < 0) return;
+  e.preventDefault(); setFocus(i);
+  const now = e.timeStamp;
+  if (prev.i === i && now - prev.t < DOUBLE) {
+    prev = { i: -1, t: 0 };
+    if (G.found.includes(i)) return;
+    G.marks = G.undo.pop() ?? G.marks; // 첫 클릭이 남긴 X 변화를 되돌린다
+    guess(i); return;
+  }
+  prev = { i, t: now };
+  if (G.found.includes(i)) return;
+  G.undo.push(new Set(G.marks));
+  stroke = { id: e.pointerId, on: !G.marks.has(i), i };
+  try { $('board').setPointerCapture(e.pointerId); } catch { }
+  paint(i, stroke.on);
+};
+$('board').onpointermove = e => {
+  if (!stroke || e.pointerId !== stroke.id) return;
+  const i = at(e);
+  if (i >= 0 && i !== stroke.i) { stroke.i = i; prev.i = -1; paint(i, stroke.on); }
+};
+$('board').onpointerup = $('board').onpointercancel = e => { if (stroke && e.pointerId === stroke.id) { stroke = null; after(); } };
+function setFocus(i) { cells[foc].tabIndex = -1; foc = i; cells[i].tabIndex = 0; cells[i].focus({ preventScroll: true, focusVisible: false }); }
+$('board').onkeydown = e => {
+  if (G.over) return;
+  const { n } = G, r = foc / n | 0, c = foc % n;
+  const to = { ArrowUp: r && foc - n, ArrowDown: r < n - 1 && foc + n, ArrowLeft: c && foc - 1, ArrowRight: c < n - 1 && foc + 1 }[e.key];
+  if (to !== undefined) { e.preventDefault(); if (to !== false && (to || foc === 1 && c || foc === n && !c)) { setFocus(to); cells[to].focus({ focusVisible: true }); } }
+  else if (e.repeat) return;
+  else if (e.key === ' ' || e.key.toLowerCase() === 'x') { e.preventDefault(); if (G.found.includes(foc)) return; G.undo.push(new Set(G.marks)); paint(foc, !G.marks.has(foc)); after(); }
+  else if (e.key === 'Enter') { e.preventDefault(); guess(foc); }
+};
+
+/* ---------- 설정 ---------- */
+let sure = '';
+const setUI = () => { $('code').textContent = codeOf(S.done); $('sound').textContent = S.sound ? '소리 켜짐' : '소리 꺼짐'; $('sound').setAttribute('aria-pressed', S.sound); $('reset').textContent = '기록 지우기'; $('load').textContent = '불러오기'; sure = ''; };
+const refresh = () => $('map').hidden ? home() : map();
+const openSet = () => { $('msg').textContent = ''; $('codeIn').value = ''; setUI(); $('set').showModal(); };
+$('toSet').onclick = $('mapSet').onclick = openSet;
+$('setX').onclick = () => $('set').close();
+$('sound').onclick = () => { S.sound = !S.sound; save(); setUI(); beep(660, 880); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(codeOf(S.done)); $('msg').textContent = '코드를 복사했어요.'; } catch { $('msg').textContent = '복사가 안 돼요. 코드를 직접 적어 주세요.'; } };
+$('codeIn').oninput = () => { if (sure) setUI(); };
+$('load').onclick = () => {
+  const n = fromCode($('codeIn').value);
+  if (n < 0) { $('msg').textContent = '코드가 맞지 않아요. 다시 확인해 주세요.'; return; }
+  if (n < S.done && sure !== 'load') { setUI(); sure = 'load'; $('load').textContent = '그래도 불러오기'; $('msg').textContent = `지금은 ${S.done}레벨까지 깼는데, 이 코드는 ${n}레벨까지예요.`; return; }
+  S.done = n; S.cur = null; save(); setUI(); refresh(); $('msg').textContent = `${n}레벨까지 깬 기록을 불러왔어요!`;
+};
+$('reset').onclick = () => {
+  if (sure !== 'reset') { setUI(); sure = 'reset'; $('reset').textContent = '정말 지우기'; $('msg').textContent = '깬 레벨이 모두 지워져요. 먼저 코드를 적어 두세요.'; return; }
+  S.done = 0; S.cur = null; save(); setUI(); refresh(); $('msg').textContent = '처음부터 다시 시작해요.';
+};
+
+$('toMap').onclick = $('back').onclick = map; $('mapHome').onclick = home;
+home();
+}
+</script>
+</body>
+</html>
